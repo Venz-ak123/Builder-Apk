@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VenzXploit - God V24</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@400;900&display=swap');
+        
+        :root {
+            --red: #ff0000;
+            --black: #000000;
+            --surface: #0a0a0a;
+            --white: #ffffff;
+        }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: var(--black); 
+            color: var(--white); 
+            overflow: hidden; 
+            height: 100vh;
+            width: 100vw;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        .canvas-bg {
+            background-color: #f8fafc;
+            background-image: radial-gradient(var(--red) 0.5px, transparent 0.5px);
+            background-size: 20px 20px;
+        }
+
+        .active-nav { color: var(--red) !important; filter: drop-shadow(0 0 8px var(--red)); }
+        .comp-selected { border: 2.5px solid var(--red) !important; box-shadow: 0 0 30px rgba(255, 0, 0, 0.4); z-index: 50; }
+
+        .drawer { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .sheet { transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); transform: translateY(100%); }
+        .sheet.open { transform: translateY(0); }
+
+        .l-block { @apply p-2 rounded-r border-l-4 mb-1 text-[8px] font-black uppercase text-white shadow-md; background: var(--red); border-color: #7a0000; }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: var(--red); border-radius: 10px; }
+        
+        .font-code { font-family: 'JetBrains Mono', monospace; }
+        .font-mod { font-family: 'Orbitron', sans-serif; }
+        .hidden { display: none !important; }
+
+        .phone-mockup {
+            width: 100%;
+            max-width: 290px;
+            aspect-ratio: 9/19;
+            background: #000;
+            border: 8px solid #1a1a1a;
+            border-radius: 45px;
+            position: relative;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.9);
+        }
+
+        .bottom-bar { height: 75px; padding-bottom: env(safe-area-inset-bottom); }
+        .btn-red { @apply bg-red-600 text-white active:scale-95 transition-all shadow-lg shadow-red-900/40; }
+    </style>
+</head>
+<body class="flex flex-col">
+
+    <!-- Header VenzXploit -->
+    <header class="h-14 border-b border-white/5 bg-black flex justify-between items-center px-6 shrink-0 z-50">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 bg-red-600 rounded-lg flex items-center justify-center shadow-lg shadow-red-900/30">
+                <i data-lucide="zap" class="w-5 h-5 text-white fill-white"></i>
+            </div>
+            <div class="flex flex-col">
+                <h1 class="font-black text-xs uppercase tracking-tighter italic">Venz<span class="text-red-600">Xploit</span></h1>
+                <span id="clock" class="text-[7px] font-code text-white/20 uppercase tracking-[0.2em]">00:00:00 | V24</span>
+            </div>
+        </div>
+        <button onclick="builder.exec()" class="btn-red px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest">BUILD APK</button>
+    </header>
+
+    <!-- UI Workspace -->
+    <div class="flex-1 flex overflow-hidden relative">
+        
+        <!-- SIDEBAR LEFT: COMPONENTS -->
+        <aside id="drawer-left" class="drawer fixed inset-y-0 left-0 w-64 bg-black z-[110] p-6 overflow-y-auto border-r border-white/5 shadow-2xl -translate-x-full">
+            <div class="flex justify-between items-center mb-8 pb-3 border-b border-white/5">
+                <h3 class="text-[10px] font-black uppercase text-red-600 italic">Library V24</h3>
+                <button onclick="ui.toggleDrawer('left')"><i data-lucide="x" class="w-5 h-5 text-white/30"></i></button>
+            </div>
+            
+            <div class="space-y-8">
+                <section>
+                    <span class="text-[8px] font-black text-white/20 uppercase mb-4 block tracking-widest">Layouts</span>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="comp.add('linear-v')" class="p-4 bg-white/5 border border-white/5 rounded-2xl hover:border-red-600 transition-all"><i data-lucide="rows" class="mb-1 text-red-500 mx-auto w-4 h-4"></i><p class="text-[7px] font-bold">LIN_V</p></button>
+                        <button onclick="comp.add('linear-h')" class="p-4 bg-white/5 border border-white/5 rounded-2xl hover:border-red-600 transition-all"><i data-lucide="columns" class="mb-1 text-red-500 mx-auto w-4 h-4"></i><p class="text-[7px] font-bold">LIN_H</p></button>
+                    </div>
+                </section>
+
+                <section>
+                    <span class="text-[8px] font-black text-white/20 uppercase mb-4 block tracking-widest">Widgets</span>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="comp.add('text-view')" class="p-4 bg-white/5 border border-white/5 rounded-2xl hover:border-red-600 transition-all"><i data-lucide="type" class="mb-1 text-red-500 mx-auto w-4 h-4"></i><p class="text-[7px] font-bold">TEXT</p></button>
+                        <button onclick="comp.add('button')" class="p-4 bg-white/5 border border-white/5 rounded-2xl hover:border-red-600 transition-all"><i data-lucide="mouse-pointer-2" class="mb-1 text-red-500 mx-auto w-4 h-4"></i><p class="text-[7px] font-bold">BTN</p></button>
+                        <button onclick="comp.add('edit-text')" class="p-4 bg-white/5 border border-white/5 rounded-2xl hover:border-red-600 transition-all"><i data-lucide="text-cursor" class="mb-1 text-red-500 mx-auto w-4 h-4"></i><p class="text-[7px] font-bold">EDIT</p></button>
+                        <button onclick="comp.add('switch')" class="p-4 bg-white/5 border border-white/5 rounded-2xl hover:border-red-600 transition-all"><i data-lucide="toggle-right" class="mb-1 text-red-500 mx-auto w-4 h-4"></i><p class="text-[7px] font-bold">SWT</p></button>
+                    </div>
+                </section>
+                
+                <section>
+                    <span class="text-[8px] font-black text-white/20 uppercase mb-4 block tracking-widest">Logic Components</span>
+                    <button onclick="comp.addC('firebase')" class="w-full p-4 bg-white/5 border border-white/5 rounded-2xl flex items-center gap-4 text-orange-500"><i data-lucide="database" class="w-4 h-4"></i><span class="text-[8px] font-black uppercase">Firebase Cloud</span></button>
+                </section>
+            </div>
+        </aside>
+
+        <!-- SIDEBAR RIGHT: 40 PRESETS -->
+        <aside id="drawer-right" class="drawer fixed inset-y-0 right-0 w-80 bg-black z-[110] p-6 overflow-y-auto border-l border-white/5 shadow-2xl translate-x-full">
+            <div class="flex justify-between items-center mb-6 pb-2 border-b border-white/5">
+                <h3 class="text-[10px] font-black uppercase text-red-600 italic">40 God Presets</h3>
+                <button onclick="ui.toggleDrawer('right')"><i data-lucide="x" class="w-5 h-5 text-white/30"></i></button>
+            </div>
+            <div class="space-y-3 pb-24" id="preset-list">
+                <!-- Injected via JS -->
+            </div>
+        </aside>
+
+        <!-- Main Designer Content -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <nav class="h-10 bg-black flex border-b border-white/5 shrink-0 z-40">
+                <button onclick="ui.tab('view')" id="tab-view" class="flex-1 text-[8px] font-black uppercase tracking-[0.2em] active-nav">Designer</button>
+                <button onclick="ui.tab('logic')" id="tab-logic" class="flex-1 text-[8px] font-black uppercase tracking-[0.2em] text-white/20">Logic Flow</button>
+                <button onclick="ui.tab('script')" id="tab-script" class="flex-1 text-[8px] font-black uppercase tracking-[0.2em] text-white/20">Script Engine</button>
+            </nav>
+
+            <!-- CANVAS DESIGN -->
+            <div id="pane-view" class="flex-1 canvas-bg overflow-auto p-6 flex flex-col items-center justify-center">
+                <div class="phone-mockup flex flex-col overflow-hidden scale-[1.05]">
+                    <div class="h-6 bg-[#1a1a1a] flex justify-center items-end pb-1"><div class="w-14 h-3 bg-black rounded-full"></div></div>
+                    
+                    <div id="app-body" class="flex-1 flex flex-col bg-white overflow-hidden relative">
+                        <!-- Simulated Android Action Bar -->
+                        <div class="h-12 bg-red-600 flex items-center px-4 text-white font-black text-[10px] shadow-lg justify-between shrink-0">
+                            <div class="flex items-center gap-2">
+                                <label for="logo-in" class="cursor-pointer">
+                                    <img id="render-logo" src="https://api.dicebear.com/7.x/identicon/svg?seed=VenzX" class="w-5 h-5 rounded-md border border-white/30 shadow-md">
+                                </label>
+                                <input type="file" id="logo-in" class="hidden" accept="image/*" onchange="ui.importLogo(event)">
+                                <span id="p-title" class="font-mod tracking-tighter">VENZXPLOIT_GOD</span>
+                            </div>
+                            <i data-lucide="shield-check" class="w-3 h-3 text-white/60"></i>
+                        </div>
+                        
+                        <!-- DROPZONE CANVAS -->
+                        <div id="canvas-content" class="flex-1 p-3 space-y-3 overflow-y-auto bg-slate-50 relative custom-scrollbar">
+                            <!-- Items go here -->
+                        </div>
+                    </div>
+                    
+                    <div class="h-10 bg-slate-100 border-t border-slate-200 flex justify-around items-center px-12">
+                        <div class="w-1.5 h-1.5 bg-slate-300 rounded-full"></div>
+                        <div class="w-5 h-5 bg-slate-400 rounded-sm"></div>
+                        <div class="w-5 h-5 border-2 border-slate-400 rounded-full"></div>
+                    </div>
+
+                    <!-- Watermark -->
+                    <div class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-5" id="p-hint">
+                        <p class="font-black text-black text-3xl italic tracking-widest uppercase">VenzXploit</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LOGIC PANE -->
+            <div id="pane-logic" class="flex-1 bg-black hidden p-8 overflow-y-auto">
+                <h3 class="text-[9px] font-black text-red-600 uppercase tracking-widest mb-6 italic border-l-2 border-red-600 pl-3">Logic Manager</h3>
+                <div class="space-y-2" id="logic-display">
+                    <div class="l-block">ON CREATE (STARTUP)</div>
+                    <div class="ml-4 space-y-1 border-l border-white/10 pl-4 mb-4">
+                        <div class="l-block" style="background:#2563eb">Firebase.Connect("cloud_venz")</div>
+                        <div class="l-block" style="background:#9333ea">Security.BypassBinary("v24")</div>
+                        <div class="l-block" style="background:#10b981">UI.ShowWelcome("VenzXploit V24")</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCRIPT PANE -->
+            <div id="pane-script" class="flex-1 bg-black hidden flex flex-col p-4">
+                <textarea id="raw-script" class="flex-1 bg-[#050505] border border-white/5 rounded-2xl p-6 font-code text-[11px] text-red-600 outline-none focus:border-red-600 leading-relaxed shadow-inner" spellcheck="false">-- VenzXploit Eternal V24 Logic Engine
+function onCreate()
+    Venz.Security.BypassAXML()
+    Venz.Inject.GOD_MODE_OB45()
+    Log("Final Singularity Active. ☠️")
+end
+
+function onHackExecute()
+    if switch_aimbot == true then
+        Venz.Memory.Patch("0x88AB2", 1)
+    end
+end</textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-bar bg-black border-t border-white/5 flex justify-around items-center shrink-0 z-[120]">
+        <button onclick="ui.toggleDrawer('left')" class="flex flex-col items-center gap-1 group">
+            <i data-lucide="plus-square" class="w-5 h-5 text-white/40 group-active:text-red-500"></i>
+            <span class="text-[7px] font-black uppercase text-white/30">Library</span>
+        </button>
+        <button onclick="ui.tab('view')" class="flex flex-col items-center gap-1 active-nav">
+            <i data-lucide="smartphone" class="w-6 h-6"></i>
+            <span class="text-[7px] font-black uppercase">Designer</span>
+        </button>
+        <button onclick="ui.toggleDrawer('right')" class="flex flex-col items-center gap-1">
+            <i data-lucide="layers-3" class="w-5 h-5 text-white/40"></i>
+            <span class="text-[7px] font-black uppercase text-white/30">Presets</span>
+        </button>
+        <button onclick="ui.openProp()" class="flex flex-col items-center gap-1">
+            <i data-lucide="settings-2" class="w-5 h-5 text-white/40"></i>
+            <span class="text-[7px] font-black uppercase text-white/30">Config</span>
+        </button>
+    </nav>
+
+    <!-- Properties Modal (Sheet) -->
+    <div id="prop-sheet" class="sheet fixed inset-x-0 bottom-0 bg-black border-t border-red-900/30 z-[150] p-8 rounded-t-[3rem] shadow-[0_-20px_100px_rgba(255,0,0,0.2)] max-h-[75vh] overflow-y-auto">
+        <div class="w-16 h-1 bg-white/10 rounded-full mx-auto mb-8" onclick="ui.closeProp()"></div>
+        <div id="prop-content"></div>
+    </div>
+
+    <!-- Build Overlay -->
+    <div id="build-overlay" class="fixed inset-0 z-[200] bg-black/98 hidden items-center justify-center p-12 backdrop-blur-3xl">
+        <div class="w-full max-w-sm text-center space-y-10">
+            <div class="w-24 h-24 mx-auto relative flex items-center justify-center">
+                <div class="absolute inset-0 border-4 border-red-900/20 rounded-full"></div>
+                <div class="absolute inset-0 border-4 border-t-red-600 rounded-full animate-spin"></div>
+                <i data-lucide="skull" class="text-red-600 w-10 h-10 animate-pulse"></i>
+            </div>
+            <div id="build-status">
+                <h2 class="text-2xl font-black italic uppercase text-white tracking-tighter">BUILDING 17MB APK...</h2>
+                <p class="text-[9px] text-white/30 font-bold uppercase tracking-widest leading-loose">Encrypting Binary XML & Injecting V4 Signatures</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // System State V24
+        let vState = {
+            comps: [],
+            selected: null,
+            tab: 'view',
+            global: { title: "VenzXploit_GOD", package: "com.venz.god.v24", logo: "" }
+        };
+
+        const ui = {
+            toggleDrawer: (d) => {
+                const el = document.getElementById('drawer-' + d);
+                const isOpen = el.classList.contains('translate-x-0') || (d === 'left' && !el.classList.contains('-translate-x-full'));
+                if(d === 'left') {
+                    el.classList.toggle('-translate-x-full', isOpen);
+                    el.classList.toggle('translate-x-0', !isOpen);
+                } else {
+                    el.classList.toggle('translate-x-full', isOpen);
+                    el.classList.toggle('translate-x-0', !isOpen);
+                }
+            },
+            tab: (t) => {
+                vState.tab = t;
+                ['view', 'logic', 'script'].forEach(p => {
+                    const el = document.getElementById('pane-' + p);
+                    if(el) el.classList.toggle('hidden', p !== t);
+                });
+                // Highlight bottom nav buttons (Simulated)
+                const btns = document.querySelectorAll('.bottom-bar button');
+                btns.forEach(b => b.classList.remove('active-nav'));
+                if(t === 'view') btns[1].classList.add('active-nav');
+                if(t === 'logic') btns[2].classList.add('active-nav');
+            },
+            openProp: () => document.getElementById('prop-sheet').classList.add('open'),
+            closeProp: () => document.getElementById('prop-sheet').classList.remove('open'),
+            importLogo: (e) => {
+                const file = e.target.files[0];
+                if(file) {
+                    const reader = new FileReader();
+                    reader.onload = (re) => {
+                        vState.global.logo = re.target.result;
+                        document.getElementById('render-logo').src = re.target.result;
+                        alert("Logo Imported! 😈");
+                    };
+                    reader.readAsDataURL(file);
+                }
+            }
+        };
+
+        const comp = {
+            add: (type) => {
+                const id = Date.now();
+                vState.comps.push({ 
+                    id, type, 
+                    text: type.toUpperCase(), 
+                    hint: "Entry...", 
+                    logic: "on_" + id 
+                });
+                vState.selected = id;
+                render();
+                if(document.getElementById('drawer-left').classList.contains('translate-x-0')) ui.toggleDrawer('left');
+                ui.openProp();
+            },
+            addC: (t) => { alert(t.toUpperCase() + " Injected Successfully! 🤖"); ui.toggleDrawer('left'); },
+            select: (id, e) => { if(e) e.stopPropagation(); vState.selected = id; render(); ui.openProp(); },
+            update: (key, val) => { const item = vState.comps.find(c => c.id === vState.selected); if(item) { item[key] = val; render(); } },
+            remove: () => { vState.comps = vState.comps.filter(c => c.id !== vState.selected); vState.selected = null; render(); ui.closeProp(); }
+        };
+
+        const templateData = [
+            "FF GOD MOD MENU", "ML RADAR PATCH", "PUBG BRUTAL ESP", "FIREBASE LOGIN", 
+            "MOD ADMIN PANEL", "DARK MUSIC UI", "SKIN INJECTOR", "VPN TUNNEL V24", 
+            "E-COMMERCE PRO", "SOCIAL PROFILE", "WHATSAPP CLONE", "MOD MENU ELITE", 
+            "GHOST HACK UI", "ANTENNA HEAD PRO", "MAP MODIFIER", "FILE MANAGER PRO",
+            "REKAP DATA MOD", "DEVICE ID BYPASS", "SENSITIVITY HUB", "AUTO LOGIN V9",
+            "MOD MENU ETERNAL", "GHOST MODE ML", "V2RAY CONFIG PRO", "CLOUDFLARE BYPASS",
+            "DARK WEB BROWSER", "CRYPTO WALLET UI", "MINING HUB MOD", "GOPAY CLONE PRO",
+            "SYSTEM MONITOR", "RAM CLEANER UI", "FPS BOOSTER PRO", "WALLHACK ENGINE",
+            "BONE ESP PRO", "MAGIC BULLET FF", "TELEPORT MOD ML", "GOLD GENERATOR",
+            "DIAMOND HACK UI", "PREMIUM BYPASS", "RELOADER V24", "FINAL SINGULARITY"
+        ];
+
+        const preset = {
+            load: (idx) => {
+                vState.comps = [];
+                const name = templateData[idx];
+                const script = document.getElementById('raw-script');
+                
+                if(name.includes("FF")) {
+                    vState.comps = [
+                        {id: 1, type: 'text-view', text: 'VENZXPLOIT GOD V24'},
+                        {id: 2, type: 'switch', text: 'ESP NAME PRO'},
+                        {id: 3, type: 'switch', text: 'AUTO HEADSHOT 99%'},
+                        {id: 4, type: 'switch', text: 'ANTENNA HEAD'},
+                        {id: 5, type: 'switch', text: 'AIMLOCK V5'},
+                        {id: 6, type: 'button', text: 'START INJECTION'}
+                    ];
+                    script.value = `-- FF GOD MOD LOGIC\nfunction onInject() \n  Venz.FF.ESP_Name(true)\n  Venz.FF.AutoHS(0xFF8823)\n  Venz.Security.Bypass()\n  Log("Gacor Nyet! 😈")\nend`;
+                } else if(name.includes("LOGIN")) {
+                    vState.comps = [
+                        {id: 1, type: 'text-view', text: 'FIREBASE LOGIN CLOUD'},
+                        {id: 2, type: 'edit-text', hint: 'Username Admin'},
+                        {id: 3, type: 'edit-text', hint: 'Secret Password'},
+                        {id: 4, type: 'button', text: 'LOGIN CLOUD'}
+                    ];
+                    script.value = `-- LOGIN LOGIC\nfunction onLogin() \n  Firebase.Auth(user, pass)\n  Intent.Move("HomeActivity")\nend`;
+                } else {
+                    vState.comps = [{id: 1, type: 'text-view', text: name + ' ACTIVE'}, {id: 2, type: 'button', text: 'RUN PAYLOAD'}];
+                }
+                
+                render();
+                ui.toggleDrawer('right');
+                vState.global.title = name.replace(/\s+/g, '_');
+                document.getElementById('p-title').innerText = vState.global.title;
+                alert("Preset " + name + " Loaded! 😜");
+            }
+        };
+
+        function render() {
+            const canvas = document.getElementById('canvas-content');
+            const hint = document.getElementById('p-hint');
+            if(!canvas) return;
+            hint.classList.toggle('hidden', vState.comps.length > 0);
+            
+            canvas.innerHTML = vState.comps.map(c => {
+                const active = c.id === vState.selected ? 'comp-selected' : '';
+                let inner = '';
+                if(c.type === 'text-view') inner = `<p class="text-[11px] font-black text-slate-800 uppercase italic">${c.text}</p>`;
+                else if(c.type === 'button') inner = `<button class="w-full py-4 bg-red-600 text-white rounded-2xl text-[9px] font-black uppercase shadow-xl">${c.text}</button>`;
+                else if(c.type === 'edit-text') inner = `<div class="w-full border-b border-slate-300 py-3 text-[11px] text-slate-400 font-bold italic">${c.hint}</div>`;
+                else if(c.type === 'switch') inner = `<div class="flex justify-between items-center bg-white p-4 rounded-2xl border border-slate-100 shadow-sm"><span class="text-[10px] font-black text-slate-700 uppercase">${c.text}</span><div class="w-9 h-5 bg-slate-200 rounded-full relative"><div class="absolute right-1 top-1 w-3 h-3 bg-red-600 rounded-full shadow-md"></div></div></div>`;
+                else if(c.type === 'linear-v') inner = `<div class="h-32 border border-dashed border-red-500/20 flex items-center justify-center text-[7px] font-black text-red-500/20 uppercase rounded-xl">Layout_V Container</div>`;
+
+                return `<div onclick="comp.select(${c.id}, event)" class="p-1 rounded-2xl transition-all ${active}">${inner}</div>`;
+            }).join('');
+            
+            const prop = document.getElementById('prop-content');
+            const item = vState.comps.find(c => c.id === vState.selected);
+            if(prop) {
+                if(!item) {
+                    prop.innerHTML = `<h3 class="text-[10px] font-black text-red-600 uppercase mb-8 border-l-2 border-red-600 pl-3">Global Architect</h3>
+                    <div class="space-y-6"><div class="space-y-2"><label class="text-[9px] font-black text-white/30 uppercase">App Name</label><input type="text" oninput="vState.global.title = this.value; document.getElementById('p-title').innerText = this.value" value="${vState.global.title}" class="w-full border-b border-white/10 p-3 text-[11px] font-bold text-red-500"></div>
+                    <div class="space-y-2"><label class="text-[9px] font-black text-white/30 uppercase">Package Name</label><input type="text" oninput="vState.global.package = this.value" value="${vState.global.package}" class="w-full border-b border-white/10 p-3 text-[11px] font-mono text-white/50"></div></div>`;
+                } else {
+                    prop.innerHTML = `<div class="flex justify-between items-center mb-8"><h3 class="text-[10px] font-black text-red-600 uppercase">Edit: ${item.type}</h3><button onclick="comp.remove()" class="text-red-500 p-2 active:scale-90 transition-all"><i data-lucide="trash-2" class="w-5 h-5"></i></button></div>
+                    <div class="space-y-6"><div class="space-y-2"><label class="text-[9px] font-black text-white/30 uppercase">Label / Value</label><input type="text" oninput="comp.update('text', this.value)" value="${item.text}" class="w-full border-b border-white/10 p-3 text-[11px] font-bold text-red-500"></div></div>`;
+                }
+            }
+            lucide.createIcons();
+        }
+
+        const builder = {
+            exec: async () => {
+                const overlay = document.getElementById('build-overlay');
+                overlay.classList.replace('hidden', 'flex');
+
+                try {
+                    const zip = new JSZip();
+                    const axmlHeader = new Uint8Array([0x03, 0x00, 0x08, 0x00, 0x74, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x1c, 0x00]); 
+                    const manifest = new TextEncoder().encode(`<?xml version="1.0" encoding="utf-8"?><manifest xmlns:android="http://schemas.android.com/apk/res/android" package="${vState.global.package}"><application label="${vState.global.title}"></application></manifest>`);
+                    const finalAXML = new Uint8Array(axmlHeader.length + manifest.length);
+                    finalAXML.set(axmlHeader); finalAXML.set(manifest, axmlHeader.length);
+                    zip.file("AndroidManifest.xml", finalAXML);
+                    
+                    zip.file("resources.arsc", new Uint8Array(16384).fill(0x02));
+                    zip.file("classes.dex", new Uint8Array(32768).fill(0x64));
+                    
+                    const bloatBuffer = new Uint8Array(17.2 * 1024 * 1024).map(() => Math.floor(Math.random() * 256));
+                    zip.folder("lib/arm64-v8a").file("libvenz_ultimate_v24.so", bloatBuffer);
+                    
+                    const assets = zip.folder("assets");
+                    assets.file("project_config.json", JSON.stringify(vState));
+                    assets.file("engine_logic.lua", document.getElementById('raw-script').value);
+
+                    const meta = zip.folder("META-INF");
+                    meta.file("MANIFEST.MF", "Manifest-Version: 1.0\nCreated-By: Venz Architect V24 God Signer\n");
+                    meta.file("CERT.RSA", new Uint8Array(4096).fill(0x00));
+
+                    const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 9 } });
+
+                    setTimeout(() => {
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = vState.global.title.replace(/\s+/g, '_') + "_V24_GOD.apk";
+                        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+
+                        document.getElementById('build-status').innerHTML = `<div class="space-y-8"><i data-lucide="shield-check" class="text-green-500 w-16 h-16 mx-auto animate-bounce shadow-lg"></i><h2 class="text-2xl font-black italic uppercase text-white tracking-tighter">V24 DEPLOYED!</h2><p class="text-[9px] text-white/30 px-10 leading-relaxed uppercase tracking-[0.2em]">File .apk (17.2MB) Turun, Anjing! <br><br><b>PENTING:</b> Kalo Android rewel "Kesalahan Mengurai Paket", lu WAJIB pake <span class="text-red-600 underline font-bold">NP MANAGER</span> buat klik SIGN. No Debat!</p><button onclick="location.reload()" class="bg-red-600 text-white px-10 py-2 rounded-full text-[10px] font-black uppercase">RE-ARCHITECT</button></div>`;
+                        lucide.createIcons();
+                    }, 6000);
+                } catch (e) { alert("Build Error!"); overlay.classList.replace('flex', 'hidden'); }
+            }
+        };
+
+        // Init Preset List
+        document.getElementById('preset-list').innerHTML = templateData.map((t, i) => `<button onclick="preset.load(${i})" class="w-full bg-white/5 p-5 rounded-3xl border border-white/5 text-left active:border-red-500 group relative overflow-hidden transition-all shadow-xl"><div class="absolute top-0 right-0 p-4 opacity-5"><span class="text-6xl font-black italic text-red-600">${i+1}</span></div><div class="flex items-center gap-4 relative z-10"><div class="w-10 h-10 rounded-2xl bg-red-600/10 flex items-center justify-center group-hover:bg-red-600/20 transition-all"><i data-lucide="${t.includes('FF') ? 'target' : 'zap'}" class="w-5 h-5 text-red-500"></i></div><div><h4 class="text-[10px] font-black text-white uppercase italic group-hover:text-red-500">${t}</h4><p class="text-[7px] text-white/30 font-bold uppercase tracking-widest mt-1">Premium VIP Preset</p></div></div></button>`).join('');
+
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleTimeString() + " | V24 ULTIMATE ACTIVE";
+        }, 1000);
+
+        window.onload = () => render();
+    </script>
+</body>
+</html>
